@@ -1,17 +1,16 @@
-# Déploiement (Jenkins sur AWS, Kubernetes sur Minikube)
+# Déploiement (Jenkins local → Docker Hub → Minikube)
 
-Choix validé par le formateur : la **chaîne CI** (tests, SonarQube, build, publication Docker Hub) tourne sur AWS. Le **cluster Kubernetes** tourne en local sur Minikube et récupère les images publiées sur Docker Hub. Cela limite la consommation des crédits AWS.
+Choix validé par le formateur : tout tourne **en local**, sans service cloud payant. La **chaîne CI** (tests, SonarQube, build, publication Docker Hub) tourne dans Jenkins (`ci/docker-compose.yml`). Le **cluster Kubernetes** tourne sur Minikube et récupère les images publiées sur Docker Hub : l'image déployée est exactement celle que Jenkins a testée et publiée.
 
 ```
-git push ──▶ Jenkins (EC2 AWS) ──▶ Docker Hub ──pull──▶ Minikube (PC) : ./scripts/deploy-minikube.sh <sha>
+git push ──▶ GitHub ◀── Jenkins (local, pollSCM) ──▶ Docker Hub ──pull──▶ Minikube : ./scripts/deploy-minikube.sh <sha>
 ```
 
 ## Infrastructure
 
 | Machine | Rôle |
 |---|---|
-| EC2 `ci` (t3.large, Ubuntu 24.04, 30 Go) | Jenkins + SonarQube (`ci/docker-compose.yml`). Ports : 22 et 9000 (mon IP), 8080 (webhook GitHub) |
-| PC de développement | Minikube (driver Docker), `kubectl`, `helm` |
+| PC de développement (Docker Desktop, WSL2) | Jenkins + SonarQube (`ci/docker-compose.yml`, ports 8080 et 9000) ; Minikube (driver Docker), `kubectl`, `helm` |
 
 Démarrer le cluster (Cassandra x3 + Prometheus demandent de la mémoire) :
 

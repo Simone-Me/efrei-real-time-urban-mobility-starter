@@ -119,7 +119,7 @@ Jenkinsfile, sonar-project.properties, docker-compose.yml, .coveragerc
 | [docs/api.md](docs/api.md) | Endpoints de l'API |
 | [docs/tests-qualite.md](docs/tests-qualite.md) | Tests, couverture, périmètre exclu, Quality Gate |
 | [docs/jenkins.md](docs/jenkins.md) | Pipeline CI/CD et credentials (noms uniquement) |
-| [docs/deploiement.md](docs/deploiement.md) | Jenkins (AWS) → Docker Hub → Minikube, manifests, secrets, mise à jour et rollback |
+| [docs/deploiement.md](docs/deploiement.md) Jenkins (local) → Docker Hub → Minikube, manifests, secrets, mise à jour et rollback |
 | [docs/cassandra-tests.md](docs/cassandra-tests.md) | RF=3, niveaux de cohérence, 5 scénarios |
 | [docs/monitoring.md](docs/monitoring.md) | Prometheus, Grafana, supervision vs dashboard métier |
 

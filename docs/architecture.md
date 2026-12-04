@@ -3,23 +3,27 @@
 ## Vue d'ensemble
 
 ```
-        PC (dev)                                   AWS eu-west-3 (Paris)
-   ┌──────────────────────────┐     push    ┌──────────────┐  webhook  ┌───────────────────────────┐
-   │ code + docker compose    │ ──────────▶ │   GitHub     │ ────────▶ │ EC2 "ci" (t3.large)        │
-   │ (Postgres, Cassandra x3, │             │ (fork, dev)  │           │  Jenkins + SonarQube       │
-   │  API, Streamlit, ETL)    │             └──────────────┘           └─────────────┬─────────────┘
-   └──────────────────────────┘                                          docker push │
-                                              ┌──────────────┐ ◀─────────────────────┘
-                                              │  Docker Hub  │
-                                              └──────┬───────┘ pull (scripts/deploy-minikube.sh <sha>)
-                                                     ▼
-                                   ┌──────────────────────────────────────────────┐
-                                   │ PC : Minikube                                 │
-                                   │ ns mobility : cassandra-0/1/2 (StatefulSet),  │
-                                   │   postgres, api, dashboard, etl (CronJob)     │
-                                   │ ns monitoring : Prometheus + Grafana          │
-                                   └──────────────────────────────────────────────┘
+                         PC de développement (Docker Desktop, WSL2)
+ ┌──────────────┐ push ┌──────────┐ pollSCM 2 min ┌───────────────────────────────────────┐
+ │ code (VS Code)│────▶│  GitHub  │◀──────────────│ Jenkins  :8080   (ci/docker-compose)   │
+ └──────────────┘      │ (fork,   │               │  tests → analyse ─▶ SonarQube :9000    │
+                       │  dev)    │               │          ◀─ webhook Quality Gate       │
+                       └──────────┘               │  build 3 images (Docker de l'hôte)     │
+                                                  └───────────────┬───────────────────────┘
+                                                      docker push │ tags <sha> + latest
+                                                  ┌───────────────▼───────┐
+                                                  │ Docker Hub (simone21) │
+                                                  └───────────────┬───────┘
+                                  docker pull (scripts/deploy-minikube.sh <sha>)
+                                  ┌───────────────────────────────▼──────────────┐
+                                  │ Minikube (profil "mobility")                 │
+                                  │ ns mobility : cassandra-0/1/2 (StatefulSet), │
+                                  │   postgres, api, dashboard, etl (CronJob)    │
+                                  │ ns monitoring : Prometheus + Grafana         │
+                                  └──────────────────────────────────────────────┘
 ```
+
+Toute la chaîne tourne **en local**, sans service payant (choix validé par le formateur). Seuls GitHub et Docker Hub (gratuits) sont en ligne.
 
 ## Flux de données
 
@@ -44,9 +48,9 @@ Open-Meteo ┘   extract → transform ┤
 | API | FastAPI | Documentation OpenAPI automatique, validation Pydantic des paramètres |
 | Données courantes | PostgreSQL 16 | Upsert transactionnel, agrégats SQL pour les KPI avec filtres |
 | Historique | Cassandra 4.1 | Écritures massives à chaque cycle, requêtes par partition temporelle, réplication RF=3 |
-| Orchestration | Minikube en local (validé par le formateur) | Kubernetes complet sans consommer de crédits AWS ; seule la CI tourne sur AWS |
+| Orchestration | Minikube en local (validé par le formateur) | Kubernetes complet sur le poste, sans service cloud payant |
 | Exposition | `kubectl port-forward` | Pas d'Ingress nécessaire pour un cluster local |
-| CI | Jenkins + SonarQube en docker compose | Une seule machine, configuration reproductible |
+| CI | Jenkins + SonarQube en docker compose, en local | Configuration reproductible ; Jenkins interroge GitHub (`pollSCM`) car un webhook ne peut pas joindre un poste local |
 | Images | Docker Hub, tag = SHA court du commit | Traçabilité commit ↔ image ↔ déploiement |
 
 ## Limites connues

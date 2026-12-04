@@ -1,6 +1,6 @@
 # Pipeline Jenkins
 
-Fichier : [`Jenkinsfile`](../Jenkinsfile). Il est déclenché par le webhook GitHub (`http://<IP_CI>:8080/github-webhook/`) à chaque push sur `dev`.
+Fichier : [`Jenkinsfile`](../Jenkinsfile). Jenkins tourne en local : GitHub ne peut pas lui envoyer de webhook. Le Jenkinsfile déclare donc `triggers { pollSCM('H/2 * * * *') }` : toutes les 2 minutes, Jenkins regarde s'il y a un nouveau commit sur `dev` et lance un build si c'est le cas.
 
 | Étape | Action |
 |---|---|
@@ -13,7 +13,7 @@ Fichier : [`Jenkinsfile`](../Jenkinsfile). Il est déclenché par le webhook Git
 | Publication Docker Hub | `docker push` des deux tags |
 | Vérification images | `docker manifest inspect` : les 3 images existent sur Docker Hub avec le tag du commit |
 
-Le déploiement Kubernetes se fait ensuite sur Minikube en local avec `./scripts/deploy-minikube.sh <sha>` (voir [deploiement.md](deploiement.md)). Jenkins tourne sur AWS et ne peut pas joindre un cluster local : ce découpage a été validé par le formateur.
+Le déploiement Kubernetes se fait ensuite sur Minikube en local avec `./scripts/deploy-minikube.sh <sha>` (voir [deploiement.md](deploiement.md)). L'image déployée est celle que Jenkins a publiée, identifiée par le SHA du commit.
 
 ## Credentials Jenkins (noms uniquement, jamais les valeurs)
 
@@ -24,9 +24,29 @@ Le déploiement Kubernetes se fait ensuite sur Minikube en local avec `./scripts
 
 Outil requis : *SonarQube Scanner installations* → nom `SonarScanner`.
 
-## Serveur CI
+## Serveur CI (local)
 
-`ci/docker-compose.yml` lance Jenkins (image `ci/jenkins/Dockerfile`, qui ajoute Python, et le client Docker), SonarQube et sa base PostgreSQL. Le fichier `ci/.env` (`DOCKER_GID`, `SONAR_DB_PASSWORD`) est généré sur le serveur et n'est jamais commité.
+`ci/docker-compose.yml` lance Jenkins, SonarQube et sa base PostgreSQL, dans un projet Compose séparé de l'application (groupe `ci` dans Docker Desktop).
+
+```bash
+cp ci/.env.example ci/.env        # puis changer SONAR_DB_PASSWORD (ci/.env n'est jamais commité)
+docker compose -f ci/docker-compose.yml up -d --build
+docker exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
+```
+
+- **Jenkins** (`ci/jenkins/Dockerfile`) ajoute Python et `docker-cli` à l'image officielle. Il ne contient pas de démon Docker : il utilise celui de l'hôte via `/var/run/docker.sock`. `DOCKER_GID` vaut `0` sous Docker Desktop.
+- **SonarQube** : `SONAR_ES_BOOTSTRAP_CHECKS_DISABLE=true`, car WSL2 a un `vm.max_map_count` trop bas pour Elasticsearch.
+- Jenkins et SonarQube sont sur le même réseau Docker et s'appellent par leur nom de conteneur (`http://sonarqube:9000`, `http://jenkins:8080`).
+
+## Configuration SonarQube ↔ Jenkins
+
+| Où | Réglage |
+|---|---|
+| SonarQube → My Account → Security | Token *Global Analysis Token*, enregistré dans Jenkins sous l'ID `sonar-token` |
+| SonarQube → Administration → Webhooks | `jenkins` → `http://jenkins:8080/sonarqube-webhook/` : prévient Jenkins à la fin de l'analyse (étape *Quality Gate*) |
+| SonarQube → Administration → General settings → Security | Adresse privée de Jenkins autorisée pour les webhooks (sinon SonarQube refuse l'URL) |
+| Jenkins → System → SonarQube servers | Nom `sonarqube`, URL `http://sonarqube:9000`, token `sonar-token` |
+| Jenkins → Tools | *SonarQube Scanner installations* : `SonarScanner`, installation automatique |
 
 ## Images publiées
 
