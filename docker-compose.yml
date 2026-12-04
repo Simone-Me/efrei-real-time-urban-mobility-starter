@@ -1,0 +1,91 @@
+# Stack locale : PostgreSQL + cluster Cassandra de 3 nœuds (RF=3) + API + dashboard.
+# Usage : cp .env.example .env (puis changer le mot de passe), puis
+#   docker compose up -d --build postgres cassandra-1 cassandra-2 cassandra-3 api dashboard
+#   docker compose run --rm --build etl
+# Les nœuds Cassandra démarrent l'un après l'autre (~3-4 min au total) :
+# deux nœuds qui rejoignent le cluster en même temps peuvent échouer.
+
+x-cassandra: &cassandra
+  image: cassandra:4.1
+  environment: &cassandra-env
+    CASSANDRA_CLUSTER_NAME: mobility-cluster
+    CASSANDRA_SEEDS: cassandra-1
+    CASSANDRA_DC: datacenter1
+    CASSANDRA_RACK: rack1
+    CASSANDRA_ENDPOINT_SNITCH: GossipingPropertyFileSnitch
+    MAX_HEAP_SIZE: 512M
+    HEAP_NEWSIZE: 100M
+  healthcheck:
+    test: ["CMD-SHELL", "nodetool status | grep -q \"^UN.*$(hostname -i)\" && cqlsh -e 'describe keyspaces'"]
+    interval: 15s
+    timeout: 10s
+    retries: 30
+    start_period: 60s
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: mobility
+      POSTGRES_USER: mobility
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env}
+    volumes: [pg_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mobility -d mobility"]
+      interval: 5s
+      retries: 10
+
+  cassandra-1:                 # seed
+    <<: *cassandra
+    container_name: cassandra-1
+    hostname: cassandra-1
+    volumes: [cass1_data:/var/lib/cassandra]
+
+  cassandra-2:
+    <<: *cassandra
+    container_name: cassandra-2
+    hostname: cassandra-2
+    volumes: [cass2_data:/var/lib/cassandra]
+    depends_on:
+      cassandra-1: { condition: service_healthy }
+
+  cassandra-3:
+    <<: *cassandra
+    container_name: cassandra-3
+    hostname: cassandra-3
+    volumes: [cass3_data:/var/lib/cassandra]
+    depends_on:
+      cassandra-2: { condition: service_healthy }
+
+  etl:
+    build: { context: ., dockerfile: data_pipeline/Dockerfile }
+    env_file: .env
+    profiles: [etl]          # lancé à la demande : docker compose run --rm etl
+    depends_on:
+      postgres: { condition: service_healthy }
+      cassandra-1: { condition: service_healthy }
+      cassandra-2: { condition: service_healthy }
+      cassandra-3: { condition: service_healthy }
+
+  api:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    env_file: .env
+    ports: ["8000:8000"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      cassandra-1: { condition: service_healthy }
+      cassandra-2: { condition: service_healthy }
+      cassandra-3: { condition: service_healthy }
+
+  dashboard:
+    build: { context: ., dockerfile: frontend/Dockerfile }
+    environment:
+      API_URL: http://api:8000
+    ports: ["8501:8501"]
+    depends_on: [api]
+
+volumes:
+  pg_data:
+  cass1_data:
+  cass2_data:
+  cass3_data:

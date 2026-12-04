@@ -16,7 +16,7 @@ Technologies recommandées :
 ### Installation
 
 ```bash
-pip install -r frontend/requirements-python.txt
+pip install -r frontend/requirements.txt
 ```
 
 ### Démarrage
@@ -25,7 +25,7 @@ pip install -r frontend/requirements-python.txt
 streamlit run frontend/app.py
 ```
 
-Le fichier `app.py` est à créer par vos soins.
+Le dashboard lit l'API via la variable `API_URL` (défaut : http://localhost:8000).
 
 ## Option B – JavaScript
 

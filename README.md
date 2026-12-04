@@ -72,57 +72,56 @@ Dans les deux cas, le tableau de bord doit consommer les données du backend Fas
 
 
 
-## 4. Démarrage rapide
+## 4. Démarrage rapide (stack locale)
 
-### Linux / macOS
+Prérequis : Docker Desktop, Python 3.11, Git Bash (Windows) ou un shell POSIX.
 
 ```bash
-git clone <URL_DU_DEPOT_FORK>
-cd efrei-real-time-urban-mobility-starter
-
-python3 -m venv .venv
-source .venv/bin/activate
-
-pip install -r requirements.txt
-python -m starter.main
+cp .env.example .env                 # puis remplacer POSTGRES_PASSWORD
+docker compose up -d --build postgres cassandra-1 cassandra-2 cassandra-3 api dashboard
+docker compose run --rm --build etl  # un cycle d'ingestion
 ```
 
-### Windows PowerShell
+- Dashboard : http://localhost:8501
+- API (Swagger) : http://localhost:8000/docs
 
-```powershell
-git clone <URL_DU_DEPOT_FORK>
-cd efrei-real-time-urban-mobility-starter
+Tests et couverture :
 
-py -m venv .venv
-.venv\Scripts\Activate.ps1
-
-pip install -r requirements.txt
-python -m starter.main
+```bash
+py -3.11 -m venv .venv && source .venv/Scripts/activate   # Linux/macOS : .venv/bin/activate
+pip install -r requirements-dev.txt
+pytest --cov --cov-report=term-missing
 ```
 
-Le programme doit afficher un aperçu des véhicules Dott et les conditions météo actuelles de Paris.
+Vérification rapide des sources publiques (sans base de données) : `python -m data_pipeline.check_sources`.
 
-## 5. Structure du dépôt
+## 5. Structure du dépôt et documentation
 
 ```text
-starter/
-  api/
-    dott_api.py
-    weather_api.py
-  main.py
-data/
-  sample.json
-frontend/
-backend/
-data_pipeline/
-database/
-tests/
-k8s/
-monitoring/
-docs/
+data_pipeline/   ETL : sources/ (clients Dott, Open-Meteo), transform.py, load_postgres.py,
+                 load_cassandra.py, run.py (1 cycle), config.py, Dockerfile
+backend/         API FastAPI : main.py, db.py, schemas.py, Dockerfile
+frontend/        Dashboard Streamlit : app.py (UI), logic.py (fonctions testées), Dockerfile
+database/        postgres_init.sql, cassandra_init.cql
+tests/           tests unitaires (pytest, réseau et bases mockés)
+k8s/             manifests Kubernetes + kustomization.yaml
+monitoring/      values Helm Prometheus/Grafana, ServiceMonitor, dashboard Grafana
+ci/              Jenkins + SonarQube (docker compose du serveur CI)
+docs/            documentation détaillée
+Jenkinsfile, sonar-project.properties, docker-compose.yml, .coveragerc
 ```
 
-Les dossiers `frontend`, `backend`, `data_pipeline`, `database`, `tests`, `k8s` et `monitoring` contiennent des points de repère : ils sont à compléter par vos soins.
+| Document | Contenu |
+|---|---|
+| [docs/architecture.md](docs/architecture.md) | Architecture, choix techniques, flux de données |
+| [docs/installation.md](docs/installation.md) | Prérequis, variables d'environnement, lancement local |
+| [docs/etl.md](docs/etl.md) | Transformations, règle de disponibilité, rôle de PostgreSQL et Cassandra |
+| [docs/api.md](docs/api.md) | Endpoints de l'API |
+| [docs/tests-qualite.md](docs/tests-qualite.md) | Tests, couverture, périmètre exclu, Quality Gate |
+| [docs/jenkins.md](docs/jenkins.md) | Pipeline CI/CD et credentials (noms uniquement) |
+| [docs/deploiement.md](docs/deploiement.md) | Jenkins (AWS) → Docker Hub → Minikube, manifests, secrets, mise à jour et rollback |
+| [docs/cassandra-tests.md](docs/cassandra-tests.md) | RF=3, niveaux de cohérence, 5 scénarios |
+| [docs/monitoring.md](docs/monitoring.md) | Prometheus, Grafana, supervision vs dashboard métier |
 
 ## 6. Données d'exemple
 

@@ -1,0 +1,19 @@
+# Configuration non sensible. Le mot de passe PostgreSQL est dans le Secret
+# "mobility-secrets", créé à la main sur le cluster (jamais dans Git).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mobility-config
+data:
+  POSTGRES_HOST: postgres
+  POSTGRES_DB: mobility
+  POSTGRES_USER: mobility
+  CASSANDRA_HOSTS: cassandra
+  CASSANDRA_KEYSPACE: mobility
+  CASSANDRA_DC: datacenter1
+  CASSANDRA_RF: "3"
+  CASSANDRA_CONSISTENCY: LOCAL_QUORUM
+  WEATHER_LATITUDE: "48.8566"
+  WEATHER_LONGITUDE: "2.3522"
+  API_URL: http://api:8000
+  LOG_LEVEL: INFO

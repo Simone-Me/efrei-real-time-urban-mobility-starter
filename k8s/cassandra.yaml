@@ -1,0 +1,59 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: cassandra
+spec:
+  clusterIP: None                  # headless : DNS cassandra-0.cassandra, ...
+  publishNotReadyAddresses: true   # nécessaire pour le bootstrap du cluster
+  selector: { app: cassandra }
+  ports:
+    - { name: cql, port: 9042 }
+    - { name: intra, port: 7000 }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: cassandra
+spec:
+  serviceName: cassandra
+  replicas: 3
+  podManagementPolicy: OrderedReady
+  selector: { matchLabels: { app: cassandra } }
+  template:
+    metadata: { labels: { app: cassandra } }
+    spec:
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: cassandra
+          image: cassandra:4.1
+          ports:
+            - { containerPort: 9042, name: cql }
+            - { containerPort: 7000, name: intra }
+          env:
+            - { name: CASSANDRA_CLUSTER_NAME, value: mobility-cluster }
+            - { name: CASSANDRA_SEEDS, value: cassandra-0.cassandra.mobility.svc.cluster.local }
+            - { name: CASSANDRA_DC, value: datacenter1 }
+            - { name: CASSANDRA_RACK, value: rack1 }
+            - { name: CASSANDRA_ENDPOINT_SNITCH, value: GossipingPropertyFileSnitch }
+            - { name: MAX_HEAP_SIZE, value: 512M }
+            - { name: HEAP_NEWSIZE, value: 128M }
+          lifecycle:
+            preStop:
+              exec: { command: ["/bin/sh", "-c", "nodetool drain"] }
+          readinessProbe:
+            tcpSocket: { port: 9042 }
+            initialDelaySeconds: 60
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: { port: 7000 }
+            initialDelaySeconds: 120
+            periodSeconds: 20
+          resources:
+            requests: { cpu: 250m, memory: 1Gi }
+            limits:   { cpu: "1",  memory: 1536Mi }
+          volumeMounts: [{ name: data, mountPath: /var/lib/cassandra }]
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: { requests: { storage: 2Gi } }

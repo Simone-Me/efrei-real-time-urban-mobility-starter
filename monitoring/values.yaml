@@ -1,0 +1,23 @@
+# Valeurs Helm pour prometheus-community/kube-prometheus-stack
+alertmanager:
+  enabled: false
+kubeEtcd: { enabled: false }
+kubeControllerManager: { enabled: false }
+kubeScheduler: { enabled: false }
+kubeProxy: { enabled: false }
+nodeExporter: { enabled: true }
+prometheus:
+  prometheusSpec:
+    serviceMonitorSelectorNilUsesHelmValues: false
+    retention: 5d
+    resources:
+      requests: { memory: 512Mi }
+      limits: { memory: 1536Mi }
+grafana:
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+  # Accès local : kubectl -n monitoring port-forward svc/monitoring-grafana 3000:80
+  ingress:
+    enabled: false

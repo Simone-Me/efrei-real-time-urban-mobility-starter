@@ -1,5 +1,5 @@
 import pytest
-from starter.api import dott_api
+from data_pipeline.sources import dott_api
 
 
 class FakeResponse:

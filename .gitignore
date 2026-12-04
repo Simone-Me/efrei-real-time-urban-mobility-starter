@@ -23,3 +23,11 @@ Thumbs.db
 *.log
 output/
 snapshots/
+
+# Rapports de tests
+coverage.xml
+reports/
+
+# Kubeconfig / clés
+kubeconfig*
+*.pem

@@ -1,5 +1,5 @@
 import pytest
-from starter.api import weather_api
+from data_pipeline.sources import weather_api
 
 
 class FakeResponse:
