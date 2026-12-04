@@ -1,12 +1,16 @@
-// CI sur AWS (EC2 Jenkins + SonarQube) : tests, qualité, build et publication des
-// images sur Docker Hub. Le déploiement Kubernetes se fait sur Minikube en local
-// avec ./scripts/deploy-minikube.sh <tag> (choix validé par le formateur).
+// CI locale (Jenkins + SonarQube : ci/docker-compose.yml) : tests, qualité, build et
+// publication des images sur Docker Hub. Le déploiement Kubernetes se fait sur Minikube
+// avec ./scripts/deploy-minikube.sh <tag>.
 pipeline {
   agent any
   options { timestamps(); disableConcurrentBuilds(); buildDiscarder(logRotator(numToKeepStr: '20')) }
 
+  // Jenkins tourne en local : GitHub ne peut pas appeler un webhook, Jenkins interroge donc
+  // le dépôt toutes les 2 minutes et lance un build s'il y a un nouveau commit.
+  triggers { pollSCM('H/2 * * * *') }
+
   environment {
-    DOCKERHUB_USER = '<DOCKERHUB_USER>'
+    DOCKERHUB_USER = 'simone21'
   }
 
   stages {

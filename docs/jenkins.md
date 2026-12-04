@@ -30,14 +30,14 @@ Outil requis : *SonarQube Scanner installations* → nom `SonarScanner`.
 
 ## Images publiées
 
-- https://hub.docker.com/r/<DOCKERHUB_USER>/mobility-api
-- https://hub.docker.com/r/<DOCKERHUB_USER>/mobility-dashboard
-- https://hub.docker.com/r/<DOCKERHUB_USER>/mobility-etl
+- https://hub.docker.com/r/simone21/mobility-api
+- https://hub.docker.com/r/simone21/mobility-dashboard
+- https://hub.docker.com/r/simone21/mobility-etl
 
 Pour vérifier qu'une image tourne sur une autre machine que le serveur CI :
 
 ```bash
-docker pull <DOCKERHUB_USER>/mobility-api:<sha>
-docker run --rm -p 8000:8000 <DOCKERHUB_USER>/mobility-api:<sha>
+docker pull simone21/mobility-api:<sha>
+docker run --rm -p 8000:8000 simone21/mobility-api:<sha>
 curl localhost:8000/health/live
 ```

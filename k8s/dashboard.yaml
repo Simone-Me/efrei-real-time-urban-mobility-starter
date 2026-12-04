@@ -20,6 +20,8 @@ spec:
     metadata: { labels: { app: dashboard } }
     spec:
       restartPolicy: Always
+      # Pas de variables auto du type POSTGRES_PORT=tcp://... injectées par K8s
+      enableServiceLinks: false
       containers:
         - name: dashboard
           image: mobility-dashboard      # remplacé par kustomize

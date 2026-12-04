@@ -1,12 +1,13 @@
-# Serveur CI (EC2 "ci") : Jenkins + SonarQube.
-# Le fichier ci/.env (DOCKER_GID, SONAR_DB_PASSWORD) est créé sur le serveur, jamais commité.
+# Serveur CI local : Jenkins + SonarQube (Docker Desktop ou VM Linux).
+# Copier ci/.env.example en ci/.env (jamais commité) et choisir SONAR_DB_PASSWORD.
+# DOCKER_GID = groupe du socket Docker : 0 sous Docker Desktop, `getent group docker | cut -d: -f3` sous Linux.
 services:
   jenkins:
     build: ./jenkins
     container_name: jenkins
     restart: unless-stopped
     ports: ["8080:8080"]
-    group_add: ["${DOCKER_GID}"]
+    group_add: ["${DOCKER_GID:-0}"]
     volumes:
       - jenkins_home:/var/jenkins_home
       - /var/run/docker.sock:/var/run/docker.sock
@@ -16,7 +17,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: sonar
-      POSTGRES_PASSWORD: ${SONAR_DB_PASSWORD}
+      POSTGRES_PASSWORD: ${SONAR_DB_PASSWORD:?définir SONAR_DB_PASSWORD dans ci/.env}
       POSTGRES_DB: sonar
     volumes: [sonar_db:/var/lib/postgresql/data]
 
@@ -29,6 +30,8 @@ services:
       SONAR_JDBC_URL: jdbc:postgresql://sonar-db:5432/sonar
       SONAR_JDBC_USERNAME: sonar
       SONAR_JDBC_PASSWORD: ${SONAR_DB_PASSWORD}
+      # Docker Desktop (WSL2) : vm.max_map_count trop bas pour Elasticsearch en mode prod
+      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
     ports: ["9000:9000"]
     volumes:
       - sonar_data:/opt/sonarqube/data

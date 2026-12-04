@@ -20,6 +20,8 @@ spec:
     metadata: { labels: { app: api } }
     spec:
       restartPolicy: Always
+      # Pas de variables auto du type POSTGRES_PORT=tcp://... injectées par K8s
+      enableServiceLinks: false
       containers:
         - name: api
           image: mobility-api            # remplacé par kustomize

@@ -11,11 +11,11 @@ resources:
   - etl-cronjob.yaml
 images:
   - name: mobility-api
-    newName: <DOCKERHUB_USER>/mobility-api
+    newName: simone21/mobility-api
     newTag: latest
   - name: mobility-dashboard
-    newName: <DOCKERHUB_USER>/mobility-dashboard
+    newName: simone21/mobility-dashboard
     newTag: latest
   - name: mobility-etl
-    newName: <DOCKERHUB_USER>/mobility-etl
+    newName: simone21/mobility-etl
     newTag: latest

@@ -33,7 +33,7 @@ Sous Windows (WSL 2), Docker Desktop n'a par défaut que la moitié de la RAM. C
 | `api.yaml` | Service et Deployment (2 réplicas, RollingUpdate `maxUnavailable: 0`), readiness `/health`, liveness `/health/live` |
 | `dashboard.yaml` | Service et Deployment (1 réplica), probes `/_stcore/health` |
 | `etl-cronjob.yaml` | CronJob toutes les 10 min, `concurrencyPolicy: Forbid` |
-| `kustomization.yaml` | Liste des ressources et images Docker Hub (`<DOCKERHUB_USER>/mobility-*`) |
+| `kustomization.yaml` | Liste des ressources et images Docker Hub (`simone21/mobility-*`) |
 
 Chaque conteneur a des `requests` et `limits` CPU/mémoire. La politique de redémarrage est `Always` pour les Deployments et `OnFailure` pour le CronJob. Les PVC utilisent la StorageClass par défaut de Minikube (`standard`).
 
